@@ -83,4 +83,3 @@ class DeterministicActor(nn.Module):
     def sample(self, states):
         return reparameterize(self.net(states), self.log_stds)
 
-
