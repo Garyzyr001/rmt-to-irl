@@ -51,12 +51,11 @@ class StateDependentPolicy(nn.Module):
 
     def sample(self, states):
         means, log_stds = self.net(states).chunk(2, dim=-1)
-        return reparameterize(means, log_stds.clamp(-20, 2))
+        return reparameterize(means, log_stds.clamp(LOG_SIG_MIN, LOG_SIG_MAX))
     
     def evaluate_log_pi(self, states, actions):
         means, log_stds = self.net(states).chunk(2, dim=-1)
-        means = torch.tanh(means)
-        return evaluate_lop_pi(means, log_stds, actions)
+        return evaluate_lop_pi(means, log_stds.clamp(LOG_SIG_MIN, LOG_SIG_MAX), actions)
 
 
 class DeterministicActor(nn.Module):

@@ -61,16 +61,16 @@ class AIRLSAC(SAC):
 
         for _ in range(self.epoch_disc):
             self.learning_steps_disc += 1
-            # Samples from current policy's trajectories.
-            states, _, _, dones, next_states = \
+            # Samples from the replay buffer.
+            states, actions, _, dones, next_states = \
                 self.buffer.sample(self.batch_size)
-            _, log_pis = self.explore(states)
-                
+
             # Samples from expert's demonstrations.
             states_exp, actions_exp, _, dones_exp, next_states_exp = \
                 self.buffer_exp.sample(self.batch_size)
-            # Calculate log probabilities of expert actions.
+            # Score the recorded actions under the current actor.
             with torch.no_grad():
+                log_pis = self.actor.evaluate_log_pi(states, actions)
                 log_pis_exp = self.actor.evaluate_log_pi(
                     states_exp, actions_exp)
             # Update discriminator.
@@ -80,12 +80,11 @@ class AIRLSAC(SAC):
             )
         
         for _ in range(self.epoch_sac):
-            # We don't use reward signals here,
             states, actions, _, dones, next_states = self.buffer.sample(self.batch_size)
-            _, log_pis = self.explore(states)
-
-            # Calculate rewards.
-            rewards = self.disc.calculate_reward(states, dones, log_pis, next_states)
+            with torch.no_grad():
+                log_pis = self.actor.evaluate_log_pi(states, actions)
+            rewards = self.disc.calculate_reward(
+                states, dones, log_pis, next_states)
 
             # Update SAC using estimated rewards.
             self.update_sac(states, actions, rewards, dones, next_states, writer)
